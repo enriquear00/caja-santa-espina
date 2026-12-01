@@ -22,6 +22,7 @@
   --display:Georgia,"Times New Roman",serif;
   --body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --vy:#0f8a71; --vy-ink:#ffffff; --vy-soft:#e3f6f1; --vy-line:#bfe7dc;
+  --tr:#2f5fa8; --tr-ink:#ffffff; --tr-soft:#e6eefb; --tr-line:#bcd0f0;
   --ease-out:cubic-bezier(.23,1,.32,1); --ease-drawer:cubic-bezier(.32,.72,0,1);
   color-scheme:light;
 }
@@ -29,7 +30,7 @@
   --bg:#151213; --surface:#1f1a1c; --ink:#efeaeb; --muted:#a39a9d; --line:#332c2f;
   --accent:#e08597; --accent-ink:#2a0d14; --accent-soft:#3b2128; --warn:#e58566; --ok:#6cc79c;
   --card:#86abe6; --card-ink:#0d1a2c; --card-soft:#1e2b3f; --gold:#d6b866;
-  --vy:#5fd3b8; --vy-ink:#08201b; --vy-soft:#17332d; --vy-line:#2a5249; color-scheme:dark}}
+  --vy:#5fd3b8; --vy-ink:#08201b; --vy-soft:#17332d; --vy-line:#2a5249; --tr:#8fb4f0; --tr-ink:#0b1a33; --tr-soft:#172437; --tr-line:#2c4266; color-scheme:dark}}
 body.s-tie{--accent:#3d6b3a;--accent-ink:#ffffff;--accent-soft:#e1ecdc}
 body.s-bar{--accent:#8a4b1f;--accent-ink:#ffffff;--accent-soft:#f4e5d6}
 body.s-vy{--accent:#0f8a71;--accent-ink:#ffffff;--accent-soft:#e3f6f1}
@@ -104,7 +105,13 @@ body.con-hoja{overflow:hidden}
 .seg.tres{grid-template-columns:1fr 1fr 1fr} .seg.tres button{font-size:15px;padding:12px 4px}
 .seg button[aria-pressed="true"][data-m="vy"]{background:var(--vy);color:var(--vy-ink)}
 .m-vy .tile.on{border-color:var(--vy);background:var(--vy-soft)} .m-vy .badge{background:var(--vy);color:var(--vy-ink)}
-.dot.vy{background:var(--vy)} .dot.dir{background:var(--gold)}
+.dot.vy{background:var(--vy)} .dot.dir{background:var(--gold)} .dot.tr{background:var(--tr)}
+.seg button[aria-pressed="true"][data-m="tr"]{background:var(--tr);color:var(--tr-ink)}
+.m-tr .tile.on{border-color:var(--tr);background:var(--tr-soft)} .m-tr .badge{background:var(--tr);color:var(--tr-ink)}
+.trbox{background:var(--tr-soft);border:1px solid var(--tr-line);border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.45;margin:10px 0}
+.fvbox{background:#fff3d6;border:2px solid #d9a21b;border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.45;margin:0 0 12px;color:#3d2c00}
+.fvbox .btn{margin-top:10px} .fvlink{display:block;margin:0 0 12px;background:none;border:1px dashed var(--line);border-radius:10px;padding:10px 12px;font:600 15px var(--body);color:var(--muted);width:100%;text-align:left;cursor:pointer}
+.fvform .field{margin-bottom:12px} .fvform input,.fvform select{width:100%;font:600 18px var(--body);padding:10px;border-radius:10px;border:1px solid var(--line)}
 .seg button[aria-pressed="true"][data-m="dir"]{background:var(--gold);color:var(--surface)}
 .m-dir .tile.on{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,var(--surface))} .m-dir .badge{background:var(--gold);color:var(--surface)}
 .sum.cuatro{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -281,6 +288,7 @@ dialog.hojaD.in{opacity:1}}
         <span><span class="dot tj"></span>Tarjeta <b id="hTj">0,00 €</b></span>
         <span><span class="dot vi"></span><span id="hViL">Visitantes</span> <b id="hVi">0</b></span>
         <span id="hVyW" hidden><span class="dot vy"></span>Venteya <b id="hVy">0</b></span>
+        <span id="hTrW" hidden><span class="dot tr"></span>Transferencia <b id="hTr">0</b></span>
         <span id="hDirW" hidden><span class="dot dir"></span>Director <b id="hDir">0,00 €</b></span>
       </div>
     </div>
@@ -288,6 +296,7 @@ dialog.hojaD.in{opacity:1}}
       <button data-m="ef" aria-pressed="true">Efectivo</button>
       <button data-m="tj" aria-pressed="false">Tarjeta</button>
       <button data-m="vy" aria-pressed="false" hidden>Venteya</button>
+      <button data-m="tr" aria-pressed="false" hidden>Transferencia</button>
       <button data-m="dir" aria-pressed="false" hidden>Director</button>
     </div>
     <div class="chips" id="chips" role="group" aria-label="Secciones"></div>
@@ -341,7 +350,9 @@ const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const uid = () => Math.random().toString(36).slice(2,10);
 const r2  = n => Math.round(n*100)/100;
 const num = v => { let t=String(v==null?'':v).replace(/[€\s]/g,''); if(!t) return NaN; if(t.includes(',')) t=t.replace(/\./g,'').replace(',','.'); else if(/^\d{1,3}(\.\d{3})+$/.test(t)) t=t.replace(/\./g,''); return parseFloat(t); };
-const NOMBRE = {ef:'Efectivo', tj:'Tarjeta', vy:'Venteya (pagada online)'};
+const NOMBRE = {ef:'Efectivo', tj:'Tarjeta', vy:'Venteya (pagada online)', tr:'Transferencia (pagada antes)'};
+// Entradas ya pagadas fuera de la caja: Venteya (web) y transferencia bancaria. Cuentan como visitantes, no como dinero de la caja.
+const PRE = m => m==='vy'||m==='tr';
 const fmtF = ms => new Date(ms).toLocaleString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
 const stamp = ms => { const d=new Date(ms), z=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}`; };
 
@@ -353,7 +364,7 @@ let D;
 try{ D=JSON.parse(localStorage.getItem(KEY)||'null'); }catch(e){ D=null; }
 function normalizar(){
   if(!D||!D.sec){ D={sec:{ent:nuevaSec('ent'),tie:nuevaSec('tie'),bar:nuevaSec('bar')},pagina:'ent',metodo:'ef'}; }
-  ['ent','tie','bar'].forEach(k=>{ if(!D.sec[k]) D.sec[k]=nuevaSec(k); const s=D.sec[k]; s.productos=Array.isArray(s.productos)?s.productos:[]; s.counts=s.counts||{ef:{},tj:{}}; s.counts.ef=s.counts.ef||{}; s.counts.tj=s.counts.tj||{}; s.counts.vy=s.counts.vy||{}; s.cierres=Array.isArray(s.cierres)?s.cierres:[]; s.inicio=s.inicio||Date.now(); });
+  ['ent','tie','bar'].forEach(k=>{ if(!D.sec[k]) D.sec[k]=nuevaSec(k); const s=D.sec[k]; s.productos=Array.isArray(s.productos)?s.productos:[]; s.counts=s.counts||{ef:{},tj:{}}; s.counts.ef=s.counts.ef||{}; s.counts.tj=s.counts.tj||{}; s.counts.vy=s.counts.vy||{}; s.counts.tr=s.counts.tr||{}; s.cierres=Array.isArray(s.cierres)?s.cierres:[]; s.inicio=s.inicio||Date.now(); });
   ['ent','tie','bar'].forEach(k=>{ D.sec[k].descuentos=Array.isArray(D.sec[k].descuentos)?D.sec[k].descuentos:[]; });
   ['tie','bar'].forEach(k=>{ const t=D.sec[k]; t.inv=t.inv&&typeof t.inv==='object'?t.inv:{}; t.inv.base=t.inv.base&&typeof t.inv.base==='object'?t.inv.base:{}; t.inv.avisado=t.inv.avisado&&typeof t.inv.avisado==='object'?t.inv.avisado:{}; });
   ['tie','bar'].forEach(k=>{ const t=D.sec[k]; t.inv=t.inv&&typeof t.inv==='object'?t.inv:{}; t.inv.stock=t.inv.stock&&typeof t.inv.stock==='object'?t.inv.stock:{}; t.inv.movs=Array.isArray(t.inv.movs)?t.inv.movs:[]; t.inv.inicial=t.inv.inicial||null; });
@@ -372,13 +383,14 @@ function normalizar(){
       else if(!['ef','tj','dir'].some(m=>(b.counts[m]||{})[viejo.id])){ b.productos=b.productos.filter(p=>p!==viejo); delete b.inv.stock[viejo.id]; delete b.inv.base[viejo.id]; mov({tipo:'baja',pid:viejo.id,nombre:viejo.nombre,cat:viejo.cat||''}); D.migr.refrescos='hecho'; } }
   }
   D.sec.ent.ventas=Array.isArray(D.sec.ent.ventas)?D.sec.ent.ventas:[];
+  D.sec.ent.fechaVenta=typeof D.sec.ent.fechaVenta==='number'?D.sec.ent.fechaVenta:null;   // ventas de otro día (null = hoy)
   // Tarifas comunes de Entradas y Tienda: altas y bajas pendientes de mandar a la hoja «Tarifas»
   D.tar=D.tar&&typeof D.tar==='object'?D.tar:{}; ['ent','tie'].forEach(k=>{ const t=D.tar[k]=D.tar[k]&&typeof D.tar[k]==='object'?D.tar[k]:{}; t.pend=Array.isArray(t.pend)?t.pend:[]; t.sync=t.sync||0; });
   // carrito común (entradas + tienda); se hereda lo que hubiera en la antigua cesta de la tienda
   D.carro=D.carro&&typeof D.carro==='object'?D.carro:{}; D.carro.ent=D.carro.ent||{}; D.carro.tie=D.carro.tie||{};
   if(Object.keys(D.sec.tie.cesta).length){ Object.entries(D.sec.tie.cesta).forEach(([id,q])=>{ D.carro.tie[id]=(D.carro.tie[id]||0)+q; }); D.sec.tie.cesta={}; }
   D.sec.ent.visitas=D.sec.ent.visitas||[]; D.envio=Object.assign({url:'',clave:'',movil:''},D.envio||{}); D.cola=Array.isArray(D.cola)?D.cola:[];
-  if(!D.sec[D.pagina]) D.pagina='ent'; if(!['ef','tj','vy','dir'].includes(D.metodo)) D.metodo='ef';
+  if(!D.sec[D.pagina]) D.pagina='ent'; if(!['ef','tj','vy','tr','dir'].includes(D.metodo)) D.metodo='ef';
 }
 normalizar();
 let guardadoOK=true;
@@ -402,14 +414,15 @@ const catOrd = c => { const i=cats().indexOf(c); return i<0?99:i; };
 /* Cada unidad vendida se apunta UNA vez en uno de estos destinos: ef (efectivo), tj (tarjeta), dir (a cargo del director)
    o vy (Venteya, pagada online). La caja (total) es solo efectivo + tarjeta; lo del director va en su propia cuenta. */
 const cnt=(m,id)=>(sec().counts[m]||{})[id]||0;
-const lineaDe=(p,c)=>{ const ef=c('ef'), tj=c('tj'), dir=c('dir'), vy=c('vy'); return {cat:p.cat||'Otros',nombre:p.nombre,precio:p.precio,ef,tj,dir,vy,cant:ef+tj+dir,subtotal:r2(p.precio*(ef+tj+dir))}; };
+const lineaDe=(p,c)=>{ const ef=c('ef'), tj=c('tj'), dir=c('dir'), vy=c('vy'), tr=c('tr'); return {cat:p.cat||'Otros',nombre:p.nombre,precio:p.precio,ef,tj,dir,vy,tr,cant:ef+tj+dir,subtotal:r2(p.precio*(ef+tj+dir))}; };
 function lineas(){
-  return sec().productos.map(p=>lineaDe(p,m=>cnt(m,p.id))).filter(x=>x.cant||x.vy).sort((a,b)=>catOrd(a.cat)-catOrd(b.cat));
+  return sec().productos.map(p=>lineaDe(p,m=>cnt(m,p.id))).filter(x=>x.cant||x.vy||x.tr).sort((a,b)=>catOrd(a.cat)-catOrd(b.cat));
 }
 function resumen(l){
   const tEf=r2(l.reduce((a,x)=>a+x.precio*x.ef,0)), tTj=r2(l.reduce((a,x)=>a+x.precio*x.tj,0)), tDir=r2(l.reduce((a,x)=>a+x.precio*(x.dir||0),0));
   const vy=l.reduce((a,x)=>a+(x.vy||0),0), tVy=r2(l.reduce((a,x)=>a+x.precio*(x.vy||0),0));
-  return {tEf,tTj,tDir,dirUds:tDir,total:r2(tEf+tTj),uds:l.reduce((a,x)=>a+x.cant,0),vy,tVy};
+  const tr=l.reduce((a,x)=>a+(x.tr||0),0), tTr=r2(l.reduce((a,x)=>a+x.precio*(x.tr||0),0));
+  return {tEf,tTj,tDir,dirUds:tDir,total:r2(tEf+tTj),uds:l.reduce((a,x)=>a+x.cant,0),vy,tVy,tr,tTr};
 }
 // descuentos: los normales reducen la caja; los antiguos «cargos al director» (cargo:'dir', de antes de la cuenta propia) también, y suman a la cuenta del director
 function descDe(s){ const L=(s&&s.descuentos)||[]; const ef=r2(L.filter(x=>x.metodo==='ef').reduce((a,x)=>a+x.importe,0)), tj=r2(L.filter(x=>x.metodo==='tj').reduce((a,x)=>a+x.importe,0)), dir=r2(L.filter(x=>x.cargo==='dir').reduce((a,x)=>a+x.importe,0)); return {ef,tj,dir,total:r2(ef+tj),lista:L}; }
@@ -418,8 +431,8 @@ function totales(){ const l=lineas(); return {l,...conDesc(resumen(l),sec())}; }
 
 /* ================= acciones ================= */
 function sumar(id,d){
-  const s=sec(); let m=D.metodo; if(m==='vy'&&D.pagina!=='ent') m='ef';
-  if(d<0 && !cnt(m,id) && m!=='vy') m = ['ef','tj','dir'].find(x=>cnt(x,id)) || m;
+  const s=sec(); let m=D.metodo; if(PRE(m)&&D.pagina!=='ent') m='ef';
+  if(d<0 && !cnt(m,id) && !PRE(m)) m = ['ef','tj','dir'].find(x=>cnt(x,id)) || m;
   if(d<0 && !cnt(m,id)) return;
   s.counts[m]=s.counts[m]||{};
   const prod=s.productos.find(x=>x.id===id); if(prod) apuntarHora(s,prod.precio,m,d);
@@ -431,11 +444,11 @@ function sumar(id,d){
 }
 /* --- repintado de una venta: solo lo que cambia, sin recrear la ficha bajo el dedo --- */
 /* En Entradas (salvo Venteya) y en Tienda las fichas llenan el carrito común; en el bar y en Venteya se apuntan al momento. */
-const enCarro=()=>(D.pagina==='ent'&&D.metodo!=='vy')||D.pagina==='tie';
-const verSec=()=>D.pagina==='ent'&&D.metodo!=='vy'&&UI.catal==='tie'?'tie':D.pagina;
+const enCarro=()=>(D.pagina==='ent'&&!PRE(D.metodo))||D.pagina==='tie';
+const verSec=()=>D.pagina==='ent'&&!PRE(D.metodo)&&UI.catal==='tie'&&!D.sec.ent.fechaVenta?'tie':D.pagina;
 function pintarCelda(id){
   const k=verSec(), p=D.sec[k].productos.find(x=>x.id===id), cel=document.querySelector(`.cell[data-cell="${CSS.escape(id)}"]`); if(!p||!cel) return;
-  const m=D.metodo, cr=enCarro(), c=cr?(D.carro[k][id]||0):cnt(m,id), any=cr?c:m==='vy'?c:(c||cnt('ef',id)+cnt('tj',id)+cnt('dir',id)), tile=cel.querySelector('.tile');
+  const m=D.metodo, cr=enCarro(), c=cr?(D.carro[k][id]||0):cnt(m,id), any=cr?c:PRE(m)?c:(c||cnt('ef',id)+cnt('tj',id)+cnt('dir',id)), tile=cel.querySelector('.tile');
   if(k==='tie'||k==='bar'){ const st=tile.querySelector('.st'); if(st) st.outerHTML=htmlStock(id,k); }
   tile.classList.toggle('on',!!c);
   let bd=tile.querySelector('.badge');
@@ -451,8 +464,10 @@ function pintarTotales(t){
   document.getElementById('hEf').textContent=eur(t.tEf);
   document.getElementById('hTj').textContent=eur(t.tTj);
   document.getElementById('hViL').textContent=esEnt?'Visitantes':esBar?'Consumiciones':'Artículos';
-  document.getElementById('hVi').textContent=t.uds+(esEnt?t.vy:0);
+  document.getElementById('hVi').textContent=t.uds+(esEnt?t.vy+t.tr:0);
   document.getElementById('hVyW').hidden=!(esEnt&&t.vy); document.getElementById('hVy').textContent=t.vy;
+  document.getElementById('hTrW').hidden=!(esEnt&&t.tr)||!!UI.soloVy; document.getElementById('hTr').textContent=t.tr;
+  if(esEnt&&D.sec.ent.fechaVenta&&!UI.soloVy) document.getElementById('hLbl').textContent='Ventas del '+new Date(D.sec.ent.fechaVenta).toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit'});
   document.getElementById('hDirW').hidden=!t.tDir||!!UI.soloVy; document.getElementById('hDir').textContent=eur(t.tDir||0);
 }
 function pintarVenta(id){
@@ -462,30 +477,30 @@ function pintarVenta(id){
 function venderUno(id){
   if(enCarro()){ UI.minusT[id]=performance.now(); return aCarro(verSec(),id,1); }
   const pr=sec().productos.find(x=>x.id===id), m=D.metodo, pag=D.pagina; UI.minusT[id]=performance.now(); sumar(id,1);
-  if(pr) toast(`+1 ${pr.nombre}${m==='tj'?' · tarjeta':m==='vy'?' · Venteya':m==='dir'?' · a cargo del director':''}`,'Deshacer',()=>{ if(D.pagina!==pag) return toast('Para deshacer, vuelve a esa caja y usa el botón −'); const prev=D.metodo; D.metodo=m; sumar(id,-1); D.metodo=prev; save(); render(); toast('Deshecho: '+pr.nombre); });
+  if(pr) toast(`+1 ${pr.nombre}${m==='tj'?' · tarjeta':m==='vy'?' · Venteya':m==='tr'?' · transferencia':m==='dir'?' · a cargo del director':''}`,'Deshacer',()=>{ if(D.pagina!==pag) return toast('Para deshacer, vuelve a esa caja y usa el botón −'); const prev=D.metodo; D.metodo=m; sumar(id,-1); D.metodo=prev; save(); render(); toast('Deshecho: '+pr.nombre); });
 }
 /* --- ventas por franja horaria --- */
 function apuntarHora(s,precio,m,d){
-  s.horas=s.horas||{}; let h=new Date().getHours();
+  s.horas=s.horas||{}; let h=new Date(horaDe(s)).getHours();
   if(d<0){ let k=h; while(k>=0&&!(s.horas[k]&&s.horas[k].uds>0)) k--; if(k<0){ k=23; while(k>h&&!(s.horas[k]&&s.horas[k].uds>0)) k--; if(k<=h) return; } h=k; }
-  const o=s.horas[h]=s.horas[h]||{uds:0,ef:0,tj:0}; o.uds+=d; if(m==='vy') o.vy=(o.vy||0)+d; else o[m]=r2((o[m]||0)+d*precio); if(o.uds<=0) delete s.horas[h];
+  const o=s.horas[h]=s.horas[h]||{uds:0,ef:0,tj:0}; o.uds+=d; if(PRE(m)) o[m]=(o[m]||0)+d; else o[m]=r2((o[m]||0)+d*precio); if(o.uds<=0) delete s.horas[h];
 }
 const tramo=h=>h==null?'Sin hora':`${String(h).padStart(2,'0')}:00–${String((h+1)%24).padStart(2,'0')}:00`;
 function franjasDe(s,t){
-  const L=Object.entries(s.horas||{}).map(([h,o])=>({h:+h,uds:o.uds,vy:o.vy||0,ef:r2(o.ef),tj:r2(o.tj),total:r2(o.ef+o.tj)})).sort((a,b)=>a.h-b.h);
+  const L=Object.entries(s.horas||{}).map(([h,o])=>({h:+h,uds:o.uds,vy:o.vy||0,tr:o.tr||0,ef:r2(o.ef),tj:r2(o.tj),total:r2(o.ef+o.tj)})).sort((a,b)=>a.h-b.h);
   ((s&&s.descuentos)||[]).forEach(d=>{ let f=L.find(x=>x.h===d.h); if(!f){ f={h:d.h,uds:0,vy:0,ef:0,tj:0,total:0}; L.push(f); L.sort((a,b)=>a.h-b.h); } f[d.metodo]=r2(f[d.metodo]-d.importe); f.total=r2(f.ef+f.tj); });
-  const u=L.reduce((a,x)=>a+x.uds-(x.vy||0),0);
+  const u=L.reduce((a,x)=>a+x.uds-(x.vy||0)-(x.tr||0),0);
   if(t&&t.uds>u){ const ef=r2(t.tEf-L.reduce((a,x)=>a+x.ef,0)), tj=r2(t.tTj-L.reduce((a,x)=>a+x.tj,0)); L.push({h:null,uds:t.uds-u,ef,tj,total:r2(ef+tj)}); }
   return L;
 }
 function sumarFranjas(lista){
-  const m=new Map(); lista.forEach(c=>(c.franjas||[]).forEach(f=>{ const k=f.h==null?'x':f.h; const o=m.get(k)||{h:f.h,uds:0,vy:0,ef:0,tj:0,total:0}; o.uds+=f.uds; o.vy+=f.vy||0; o.ef=r2(o.ef+f.ef); o.tj=r2(o.tj+f.tj); o.total=r2(o.total+f.total); m.set(k,o); }));
+  const m=new Map(); lista.forEach(c=>(c.franjas||[]).forEach(f=>{ const k=f.h==null?'x':f.h; const o=m.get(k)||{h:f.h,uds:0,vy:0,tr:0,ef:0,tj:0,total:0}; o.uds+=f.uds; o.vy+=f.vy||0; o.tr+=f.tr||0; o.ef=r2(o.ef+f.ef); o.tj=r2(o.tj+f.tj); o.total=r2(o.total+f.total); m.set(k,o); }));
   return [...m.values()].sort((a,b)=>(a.h==null?99:a.h)-(b.h==null?99:b.h));
 }
 function bloqueFranjas(fr,titulo,esEnt){
   if(!fr.length) return '';
   const max=Math.max(...fr.map(f=>f.uds),1);
-  return `<h3>${titulo}</h3><div class="bars">`+fr.map(f=>`<div class="fr-row"><span>${tramo(f.h)}</span><span class="bt"><span style="width:${Math.round(f.uds/max*100)}%"></span></span><b>${f.uds} ${esEnt?'ent.':'uds'}${f.vy?` (${f.vy} Venteya)`:''} · ${eur(f.total)}</b></div>`).join('')+'</div>';
+  return `<h3>${titulo}</h3><div class="bars">`+fr.map(f=>`<div class="fr-row"><span>${tramo(f.h)}</span><span class="bt"><span style="width:${Math.round(f.uds/max*100)}%"></span></span><b>${f.uds} ${esEnt?'ent.':'uds'}${f.vy?` (${f.vy} Venteya)`:''}${f.tr?` (${f.tr} transf.)`:''} · ${eur(f.total)}</b></div>`).join('')+'</div>';
 }
 function hojaFranjas(fr,titulo,esEnt){
   const rows=[], S=(r,col,v,s,f)=>{(rows[r]=rows[r]||[]).push({col,v,s:s||0,f});};
@@ -497,18 +512,20 @@ function hojaFranjas(fr,titulo,esEnt){
   return {nombre:'Por horas',xml:hojaXML(rows,{cols:'<col min="1" max="1" width="18" customWidth="1"/><col min="2" max="5" width="14" customWidth="1"/>',freeze:4})};
 }
 const esEntC=()=>D.pagina==='ent';
+// Ventas de otro día: en Entradas se puede elegir la fecha de venta. Todo lo del turno lleva esa fecha y el cierre va a ese día.
+const horaDe=s=>s===D.sec.ent&&s.fechaVenta?s.fechaVenta:Date.now();
 function cierreActual(){
-  const t=totales(), s=sec();
+  const t=totales(), s=sec(), fv=D.pagina==='ent'&&s.fechaVenta?s.fechaVenta:null;
   const c = UI.contado.trim()==='' ? null : num(UI.contado);
-  return {id:uid()+uid(),pagina:D.pagina,gestor:UI.gestor?GESTORES[UI.gestor].cod:'',fecha:Date.now(),inicio:s.inicio,total:t.total,efectivo:t.tEf,tarjeta:t.tTj,unidades:t.uds,venteya:esEntC()?{uds:t.vy,importe:t.tVy}:undefined,lineas:t.l,contado:(c==null||isNaN(c))?null:c,franjas:franjasDe(s,t),visitas:D.pagina==='ent'?(s.visitas||[]).slice():undefined,descuentos:(s.descuentos||[]).length?s.descuentos.slice():undefined,director:r2(t.tDir||0)||undefined,bruto:t.bruto,ventas:D.pagina==='ent'&&(s.ventas||[]).length?s.ventas.slice():undefined};
+  return {id:uid()+uid(),pagina:D.pagina,gestor:UI.gestor?GESTORES[UI.gestor].cod:'',fecha:fv?fv+59*60e3:Date.now(),inicio:fv||s.inicio,registrado:fv?Date.now():undefined,atrasado:fv?true:undefined,total:t.total,efectivo:t.tEf,tarjeta:t.tTj,unidades:t.uds,venteya:esEntC()?{uds:t.vy,importe:t.tVy}:undefined,transferencia:esEntC()&&t.tr?{uds:t.tr,importe:t.tTr}:undefined,lineas:t.l,contado:(c==null||isNaN(c))?null:c,franjas:franjasDe(s,t),visitas:D.pagina==='ent'?(s.visitas||[]).slice():undefined,descuentos:(s.descuentos||[]).length?s.descuentos.slice():undefined,director:r2(t.tDir||0)||undefined,bruto:t.bruto,ventas:D.pagina==='ent'&&(s.ventas||[]).length?s.ventas.slice():undefined};
 }
 function cerrarCaja(){
   const c=cierreActual(), s=sec();
   s.cierres.unshift(c); s.cierres=s.cierres.slice(0,400);
-  s.counts={ef:{},tj:{},vy:{}}; s.horas={}; s.descuentos=[]; UI.dsc=null; UI.tkDesc=0; s.counts.dir={}; if(D.pagina==='ent'){ s.visitas=[]; s.ventas=[]; } if(D.pagina==='bar'){ UI.ticket={}; UI.cambio=false; UI.entrega=''; } if(D.pagina==='tie'){ s.ventas=[]; } s.inicio=Date.now(); UI.confirmar=false; UI.contado='';
+  s.counts={ef:{},tj:{},vy:{},tr:{}}; s.horas={}; s.descuentos=[]; UI.dsc=null; UI.tkDesc=0; s.counts.dir={}; if(D.pagina==='ent'){ s.visitas=[]; s.ventas=[]; if(s.fechaVenta){ s.fechaVenta=null; UI.fvTxt=c.fecha; } } if(D.pagina==='bar'){ UI.ticket={}; UI.cambio=false; UI.entrega=''; } if(D.pagina==='tie'){ s.ventas=[]; } s.inicio=Date.now(); UI.confirmar=false; UI.contado='';
   D.cola.push({id:c.id,cierre:c}); D.cola=D.cola.slice(-300);
   if(D.migr&&D.migr.refrescos==='falta quitar') normalizar();
-  save(); render(); toast('Caja cerrada: '+eur(c.total)); enviarCola();
+  save(); render(); toast(UI.fvTxt?'Caja cerrada con fecha '+new Date(UI.fvTxt).toLocaleDateString('es-ES')+'. Vuelves a hoy.':'Caja cerrada: '+eur(c.total)); UI.fvTxt=null; enviarCola();
 }
 
 /* ================= descarga de archivos ================= */
@@ -579,7 +596,7 @@ function pdfDe(c){
     P.text(X.uds,y,'UDS',{size:7.5,bold:true,color:grey,align:'right'}); P.text(X.imp,y,'IMPORTE',{size:7.5,bold:true,color:grey,align:'right'});
     P.line(M,y+5,W-M,y+5,[180,172,174],0.8); return y+19; };
   cab();
-  const cajas=[['TOTAL CAJA',nf(c.total)+' €'],['EFECTIVO',nf(c.efectivo)+' €'],['TARJETA',nf(c.tarjeta)+' €'],['DIRECTOR',nf(c.director||0)+' €'],[esEnt?'VISITANTES':'UNIDADES',String((c.unidades!=null?c.unidades:R.uds)+(c.venteya?c.venteya.uds:0))]];
+  const cajas=[['TOTAL CAJA',nf(c.total)+' €'],['EFECTIVO',nf(c.efectivo)+' €'],['TARJETA',nf(c.tarjeta)+' €'],['DIRECTOR',nf(c.director||0)+' €'],[esEnt?'VISITANTES':'UNIDADES',String((c.unidades!=null?c.unidades:R.uds)+(c.venteya?c.venteya.uds:0)+(c.transferencia?c.transferencia.uds:0))]];
   const bw=(W-2*M-8*(cajas.length-1))/cajas.length;
   cajas.forEach((b,i)=>{ const x=M+i*(bw+8); P.rect(x,90,bw,46,[248,246,245],[226,220,219]);
     P.text(x+10,106,b[0],{size:7.5,bold:true,color:grey}); P.text(x+10,126,b[1],{size:14,bold:true}); });
@@ -607,6 +624,8 @@ function pdfDe(c){
   P.text(X.imp,y,nf(c.total)+' €',{size:12,bold:true,align:'right'}); y+=26;
   if(c.director){ salto(20); P.text(M,y,'A cargo del director: '+nf(c.director)+' €',{size:10,bold:true,color:wine}); P.text(W-M,y,'cuenta aparte: no entra en la caja',{size:10,align:'right',color:grey}); y+=18; }
   if(c.venteya&&c.venteya.uds){ salto(20); P.text(M,y,'Entradas Venteya (pagadas online): '+c.venteya.uds,{size:10,bold:true,color:[15,157,128]}); P.text(W-M,y,nf(c.venteya.importe)+' € · no entran en la caja',{size:10,align:'right',color:grey}); y+=18; }
+  if(c.transferencia&&c.transferencia.uds){ salto(20); P.text(M,y,'Entradas pagadas por transferencia: '+c.transferencia.uds,{size:10,bold:true,color:[47,95,168]}); P.text(W-M,y,nf(c.transferencia.importe)+' € · no entran en la caja',{size:10,align:'right',color:grey}); y+=18; }
+  if(c.atrasado){ salto(20); P.text(M,y,'Ventas del '+new Date(c.inicio).toLocaleDateString('es-ES')+', apuntadas el '+fmtF(c.registrado||c.fecha),{size:10,bold:true,color:[154,122,44]}); y+=18; }
   if(c.contado!=null){ salto(20); const d=r2(c.contado-c.efectivo);
     P.text(M,y,'Efectivo contado en caja: '+nf(c.contado)+' €',{size:10});
     P.text(W-M,y,Math.abs(d)<0.005?'El efectivo cuadra':(d>0?'Sobran ':'Faltan ')+nf(Math.abs(d))+' €',{size:10,bold:true,align:'right',color:Math.abs(d)<0.005?[47,107,79]:[164,70,42]}); }
@@ -691,7 +710,11 @@ function xlsxDe(c){
   const vyU=c.venteya?c.venteya.uds:0;
   if(esEnt&&vyU){ S(r,'A','Entradas Venteya (pagadas online, no entran en caja)',1); S(r,'C',vyU,1); S(r,'D',c.venteya.importe,3); r++;
     LT.filter(x=>x.vy).forEach(x=>{ S(r,'B','   '+x.nombre); S(r,'C',x.vy); r++; }); }
-  if(esEnt){ S(r,'A','Visitantes',1); S(r,'C',R.uds+vyU,1,vyU?null:`G${tr}`); r++; }
+  const trU=c.transferencia?c.transferencia.uds:0;
+  if(esEnt&&trU){ S(r,'A','Entradas pagadas por transferencia (no entran en caja)',1); S(r,'C',trU,1); S(r,'D',c.transferencia.importe,3); r++;
+    LT.filter(x=>x.tr).forEach(x=>{ S(r,'B','   '+x.nombre); S(r,'C',x.tr); r++; }); }
+  if(esEnt){ S(r,'A','Visitantes',1); S(r,'C',R.uds+vyU+trU,1,vyU||trU?null:`G${tr}`); r++; }
+  if(c.atrasado){ S(r,'A','Ventas del '+new Date(c.inicio).toLocaleDateString('es-ES')+', apuntadas el '+fmtF(c.registrado||c.fecha),1); r++; }
   if(c.contado!=null){ S(r,'A','Efectivo contado en caja',1); S(r,'C',c.contado,2); r++;
     S(r,'A','Diferencia (contado − ventas en efectivo)',1); S(r,'C',r2(c.contado-R.tEf),3,`C${r-1}-H${tr}`); r++; }
   const cols='<col min="1" max="1" width="13" customWidth="1"/><col min="2" max="2" width="46" customWidth="1"/><col min="3" max="3" width="11" customWidth="1"/><col min="4" max="7" width="12" customWidth="1"/><col min="8" max="10" width="16" customWidth="1"/><col min="11" max="11" width="13" customWidth="1"/>';
@@ -779,7 +802,7 @@ function guardarVisita(){
   const s=D.sec.ent; s.visitas=s.visitas||[];
   const datos={entradas:compactar(p.nums),nums:p.nums,personas:per,ambito:F.ambito,lugar:(F.lugar||'').trim(),como:F.como};
   const v=F.editId&&s.visitas.find(x=>x.id===F.editId);
-  if(v) Object.assign(v,datos,{editada:Date.now()}); else s.visitas.push(Object.assign({id:uid(),hora:Date.now()},datos));
+  if(v) Object.assign(v,datos,{editada:Date.now()}); else s.visitas.push(Object.assign({id:uid(),hora:horaDe(s)},datos));
   UI.fv={entradas:'',personas:'',pTocado:false,ambito:'',lugar:'',como:''};
   save(); render(); toast(v?'Visita corregida':`Visita guardada: ${per} ${per===1?'persona':'personas'}`);
   const e=document.getElementById('vEnt'); if(e) e.focus();
@@ -794,7 +817,7 @@ function renderVisitas(t){
   const el=document.getElementById('vVisitas'), s=D.sec.ent, V=s.visitas||[], F=UI.fv;
   const per=V.reduce((a,v)=>a+(+v.personas||0),0);
   let h=`<h2>Encuesta de visitantes</h2>
-  <p class="small" style="margin:-6px 0 12px">Apunta cada grupo al venderle las entradas. Registradas en este turno: <b>${per}</b> de <b>${t.uds+t.vy}</b> entradas${t.vy?` (${t.vy} de Venteya)`:''}.${t.uds+t.vy>per?` Faltan ${t.uds+t.vy-per} por registrar.`:''}</p>
+  <p class="small" style="margin:-6px 0 12px">Apunta cada grupo al venderle las entradas. Registradas en este turno: <b>${per}</b> de <b>${t.uds+t.vy+t.tr}</b> entradas${t.vy?` (${t.vy} de Venteya)`:''}${t.tr?` (${t.tr} por transferencia)`:''}.${t.uds+t.vy+t.tr>per?` Faltan ${t.uds+t.vy+t.tr-per} por registrar.`:''}</p>
   <div class="card form-v${F.editId?' editando':''}">
     ${F.editId?`<p class="edit-note"><b>Corrigiendo una visita</b> · cambia lo que haga falta y pulsa «Guardar cambios».</p>`:''}
     <div class="field"><label class="lbl" for="vEnt">Números de entrada</label>
@@ -898,24 +921,25 @@ function descargarEncuesta(){
 
 /* ================= inicio, bar, cambio y Excel semanal ================= */
 const TIT={ent:'Venta de entradas',tie:'Tienda',bar:'Bar'};
-const NOMSEC={ent:'Entradas',tie:'Tienda',bar:'Bar',vy:'Entradas Venteya'};
+const NOMSEC={ent:'Entradas',tie:'Tienda',bar:'Bar',vy:'Entradas Venteya',tr:'Entradas por transferencia'};
 const COLPDF={ent:[122,35,53],tie:[61,107,58],bar:[138,75,31]};
-function abrirSeccion(k){ UI.dsc=null; UI.catal='ent'; UI.carroAbierto=false; UI.soloVy=k==='vy'; if(k==='vy'){ k='ent'; D.metodo='vy'; } else if(D.metodo==='vy') D.metodo='ef'; D.pagina=k; UI.home=false; UI.view='Vender'; UI.filtro='Todo'; UI.confirmar=false; UI.contado=''; UI.cambio=false; save(); render(); window.scrollTo(0,0); entrar(); UI.invEd=null; if(k==='tie') sincronizarInv(); if(k==='bar') sincronizarInv(false,'bar'); }
+function abrirSeccion(k){ UI.dsc=null; UI.catal='ent'; UI.carroAbierto=false; UI.soloVy=k==='vy'; if(k==='vy'){ k='ent'; D.metodo='vy'; } else if(PRE(D.metodo)) D.metodo='ef'; D.pagina=k; UI.home=false; UI.view='Vender'; UI.filtro='Todo'; UI.confirmar=false; UI.contado=''; UI.cambio=false; save(); render(); window.scrollTo(0,0); entrar(); UI.invEd=null; if(k==='tie') sincronizarInv(); if(k==='bar') sincronizarInv(false,'bar'); }
 function lineasDe(k){
-  const s=D.sec[k==='vy'?'ent':k], c=m=>id=>(s.counts[m]||{})[id]||0, ord=x=>{const i=DEF[k==='vy'?'ent':k].cats.indexOf(x);return i<0?99:i;};
-  return s.productos.map(p=>{ const ef=c('ef')(p.id), tj=c('tj')(p.id), vy=c('vy')(p.id);
-    const dir=c('dir')(p.id); return k==='vy'?{cat:p.cat||'Otros',nombre:p.nombre,precio:p.precio,cant:vy,ef:0,tj:0,dir:0,importe:r2(p.precio*vy)}:{cat:p.cat||'Otros',nombre:p.nombre,precio:p.precio,cant:ef+tj+dir,ef,tj,dir,importe:r2(p.precio*(ef+tj+dir))}; })
+  const s=D.sec[PRE(k)?'ent':k], c=m=>id=>(s.counts[m]||{})[id]||0, ord=x=>{const i=DEF[PRE(k)?'ent':k].cats.indexOf(x);return i<0?99:i;};
+  return s.productos.map(p=>{ const ef=c('ef')(p.id), tj=c('tj')(p.id), vy=PRE(k)?c(k)(p.id):0;
+    const dir=c('dir')(p.id); return PRE(k)?{cat:p.cat||'Otros',nombre:p.nombre,precio:p.precio,cant:vy,ef:0,tj:0,dir:0,importe:r2(p.precio*vy)}:{cat:p.cat||'Otros',nombre:p.nombre,precio:p.precio,cant:ef+tj+dir,ef,tj,dir,importe:r2(p.precio*(ef+tj+dir))}; })
     .filter(x=>x.cant).sort((a,b)=>ord(a.cat)-ord(b.cat));
 }
 function renderCesta(el){
-  const secs=[['ent','Entradas'],['vy','Entradas Venteya'],['tie','Tienda'],['bar','Bar']];
+  const secs=[['ent','Entradas'],['vy','Entradas Venteya'],['tr','Entradas por transferencia'],['tie','Tienda'],['bar','Bar']];
   let G={ef:0,tj:0,dir:0}, h=`<div class="home-in pad"><div class="secbar"><button class="back" data-cesta="0">‹ Inicio</button><span class="secname">Resumen del turno</span></div>
     <p class="small" style="margin:0">Lo vendido en los turnos abiertos ahora mismo, sin contar lo ya cerrado. Solo para consultar: no cambia nada.</p>`;
   secs.filter(([k])=>!UI.gestor||GESTORES[UI.gestor].ces.includes(k)).forEach(([k,nom])=>{
-    const L=lineasDe(k), dd=k==='vy'?{ef:0,tj:0,lista:[]}:descDe(D.sec[k]), ef=r2(L.reduce((a,x)=>a+x.precio*x.ef,0)-dd.ef), tj=r2(L.reduce((a,x)=>a+x.precio*x.tj,0)-dd.tj), u=L.reduce((a,x)=>a+x.cant,0), imp=r2(L.reduce((a,x)=>a+x.importe,0));
-    const dr=k==='vy'?0:r2(L.reduce((a,x)=>a+x.precio*x.dir,0)+dd.dir); if(k!=='vy'){ G.ef+=ef; G.tj+=tj; G.dir+=dr; }
-    const desde=k==='vy'?D.sec.ent.inicio:D.sec[k].inicio;
-    h+=`<div class="card ces-sec hb-${k}"><h3>${nom}</h3><p class="small" style="margin:0 0 6px">${u?`${u} ${k==='bar'?'consumiciones':k==='tie'?'artículos':'entradas'} · ${k==='vy'?`${eur(imp)} pagados online`:`${eur(ef+tj)} (efectivo ${eur(ef)} · tarjeta ${eur(tj)})${dr?` · director ${eur(dr)} aparte`:''}`}`:'Nada en este turno'} · desde ${new Date(desde).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</p>`;
+    const L=lineasDe(k), dd=PRE(k)?{ef:0,tj:0,lista:[]}:descDe(D.sec[k]), ef=r2(L.reduce((a,x)=>a+x.precio*x.ef,0)-dd.ef), tj=r2(L.reduce((a,x)=>a+x.precio*x.tj,0)-dd.tj), u=L.reduce((a,x)=>a+x.cant,0), imp=r2(L.reduce((a,x)=>a+x.importe,0));
+    if(k==='tr'&&!u) return;
+    const dr=PRE(k)?0:r2(L.reduce((a,x)=>a+x.precio*x.dir,0)+dd.dir); if(!PRE(k)){ G.ef+=ef; G.tj+=tj; G.dir+=dr; }
+    const desde=PRE(k)?D.sec.ent.inicio:D.sec[k].inicio;
+    h+=`<div class="card ces-sec hb-${k}"><h3>${nom}</h3><p class="small" style="margin:0 0 6px">${u?`${u} ${k==='bar'?'consumiciones':k==='tie'?'artículos':'entradas'} · ${PRE(k)?`${eur(imp)} ${k==='tr'?'pagados por transferencia':'pagados online'}`:`${eur(ef+tj)} (efectivo ${eur(ef)} · tarjeta ${eur(tj)})${dr?` · director ${eur(dr)} aparte`:''}`}`:'Nada en este turno'} · desde ${new Date(desde).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</p>`;
     let cat=null;
     L.forEach(x=>{ if(x.cat!==cat){ cat=x.cat; h+=`<div class="row sub">${esc(cat)}</div>`; }
       h+=`<div class="row"><span class="grow">${esc(x.nombre)}</span><span class="q">× ${x.cant}</span><span class="s">${x.precio?eur(x.importe):'Gratis'}</span></div>`; });
@@ -925,10 +949,10 @@ function renderCesta(el){
   G.ef=r2(G.ef); G.tj=r2(G.tj); G.dir=r2(G.dir);
   h+=`<div class="ces-tot"><div><span class="lbl">Efectivo</span><b>${eur(G.ef)}</b></div><div><span class="lbl">Tarjeta</span><b>${eur(G.tj)}</b></div><div><span class="lbl">Total caja</span><b>${eur(G.ef+G.tj)}</b></div></div>
     ${G.dir?`<p class="small home-note"><b>A cargo del director: ${eur(G.dir)}</b> · no entra en la caja.</p>`:''}
-    <p class="small home-note">El total no incluye las entradas Venteya, que ya están pagadas online.</p></div>`;
+    <p class="small home-note">El total no incluye las entradas Venteya ni las pagadas por transferencia, que ya están cobradas fuera de la caja.</p></div>`;
   el.innerHTML=h;
 }
-const GESTORES={fes:{nom:'FES',cod:'FES',secs:['ent','tie','bar'],ces:['ent','vy','tie','bar'],sub:'Entradas (con las de la web), Tienda y Bar'},ayto:{nom:'Ayuntamiento',cod:'AYTO',secs:['ent','tie'],ces:['ent','vy','tie'],sub:'Entradas (con las de la web) y Tienda'}};
+const GESTORES={fes:{nom:'FES',cod:'FES',secs:['ent','tie','bar'],ces:['ent','vy','tr','tie','bar'],sub:'Entradas (con las de la web), Tienda y Bar'},ayto:{nom:'Ayuntamiento',cod:'AYTO',secs:['ent','tie'],ces:['ent','vy','tr','tie'],sub:'Entradas (con las de la web) y Tienda'}};
 UI.gestor=null;
 function renderGestor(el){
   el.innerHTML=`<div class="home-in pad">
@@ -944,9 +968,9 @@ function renderHome(){
   const G=GESTORES[UI.gestor];
   const sub=k=>sub0(k)+(k==='bar'&&porComprar().length?` · <b class="bad">Comprar: ${porComprar().length} ${porComprar().length===1?'producto':'productos'}</b>`:'');
   const sub0=k=>{ if(k==='vy'){ const n=Object.values(D.sec.ent.counts.vy||{}).reduce((a,b)=>a+b,0); return n?`Turno abierto: <b>${n}</b> ${n===1?'entrada':'entradas'} compradas online`:'Compradas online · se apuntan al llegar'; }
-    const nvy=k==='ent'?Object.values(D.sec.ent.counts.vy||{}).reduce((x,y)=>x+y,0):0;
+    const nvy=k==='ent'?['vy','tr'].reduce((a,m)=>a+Object.values(D.sec.ent.counts[m]||{}).reduce((x,y)=>x+y,0),0):0;
     const s=D.sec[k], l=s.productos.map(p=>lineaDe(p,m=>(s.counts[m]||{})[p.id]||0)).filter(x=>x.cant);
-    const R=conDesc(resumen(l),s); return R.uds?`${turnoViejo(s)?'<b class="bad">Sin cerrar desde '+new Date(s.inicio).toLocaleDateString('es-ES',{weekday:'long',day:'numeric'})+'</b> · ':''}Turno abierto: <b>${eur(R.total)}</b> · ${R.uds} ${k==='ent'?(R.uds===1?'entrada':'entradas'):k==='bar'?(R.uds===1?'consumición':'consumiciones'):(R.uds===1?'artículo':'artículos')}${nvy?` · ${nvy} de la web`:''}`:nvy?`Turno abierto: ${nvy} ${nvy===1?'entrada':'entradas'} de la web`:'Sin ventas en este turno'; };
+    const R=conDesc(resumen(l),s); return (k==='ent'&&s.fechaVenta?`<b class="bad">Apuntando ventas del ${new Date(s.fechaVenta).toLocaleDateString('es-ES')}</b> · `:'')+(R.uds?`${turnoViejo(s)?'<b class="bad">Sin cerrar desde '+new Date(s.inicio).toLocaleDateString('es-ES',{weekday:'long',day:'numeric'})+'</b> · ':''}Turno abierto: <b>${eur(R.total)}</b> · ${R.uds} ${k==='ent'?(R.uds===1?'entrada':'entradas'):k==='bar'?(R.uds===1?'consumición':'consumiciones'):(R.uds===1?'artículo':'artículos')}${nvy?` · ${nvy} ya pagadas`:''}`:nvy?`Turno abierto: ${nvy} ${nvy===1?'entrada ya pagada':'entradas ya pagadas'}`:'Sin ventas en este turno'); };
   const ico={ent:'<path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z"/><path d="M14 7v10" stroke-dasharray="2 2"/>',
     tie:'<path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 0 1 6 0"/>',
     bar:'<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3c0 1.5 1 1.5 1 3M11 3c0 1.5 1 1.5 1 3"/>',
@@ -1021,23 +1045,23 @@ function xlsxPeriodo(k,L,titulo,sub,nombre){
   const esEnt=k==='ent', uLbl=esEnt?'Entradas':k==='bar'?'Consumiciones':'Artículos';
   const rows=[], S=(r,col,v,s,fo)=>{(rows[r]=rows[r]||[]).push({col,v,s:s||0,f:fo});};
   S(1,'A','Monasterio La Santa Espina · '+titulo,4); S(2,'A',sub,7);
-  const cDir=esEnt?'K':'J';
-  ['Fecha','Apertura','Cierre','Efectivo','Tarjeta','Total caja','Efectivo contado','Diferencia',uLbl].concat(esEnt?['Entradas Venteya']:[]).concat(['A cargo del director']).forEach((h,i)=>S(4,'ABCDEFGHIJK'[i],h,5));
+  const cDir=esEnt?'L':'J';
+  ['Fecha','Apertura','Cierre','Efectivo','Tarjeta','Total caja','Efectivo contado','Diferencia',uLbl].concat(esEnt?['Entradas Venteya','Entradas transferencia']:[]).concat(['A cargo del director']).forEach((h,i)=>S(4,'ABCDEFGHIJKL'[i],h,5));
   L.forEach((c,i)=>{ const r=5+i, x=serialXL(c.fecha), y=serialXL(c.inicio);
     S(r,'A',Math.floor(x),8); S(r,'B',y-Math.floor(y),9); S(r,'C',x-Math.floor(x),9); S(r,'D',c.efectivo,2); S(r,'E',c.tarjeta,2); S(r,'F',c.total,2,`D${r}+E${r}`);
-    if(c.contado!=null){ S(r,'G',c.contado,2); S(r,'H',r2(c.contado-c.efectivo),2,`G${r}-D${r}`); } S(r,'I',c.unidades||0); if(esEnt) S(r,'J',c.venteya?c.venteya.uds:0); S(r,cDir,c.director||0,2); });
+    if(c.contado!=null){ S(r,'G',c.contado,2); S(r,'H',r2(c.contado-c.efectivo),2,`G${r}-D${r}`); } S(r,'I',c.unidades||0); if(esEnt){ S(r,'J',c.venteya?c.venteya.uds:0); S(r,'K',c.transferencia?c.transferencia.uds:0); } S(r,cDir,c.director||0,2); });
   const last=4+L.length, tr=last+1, sm=(col,v,s)=>S(tr,col,v,s,L.length?`SUM(${col}5:${col}${last})`:null);
   S(tr,'A','TOTAL',1); sm('D',r2(L.reduce((a,c)=>a+c.efectivo,0)),3); sm('E',r2(L.reduce((a,c)=>a+c.tarjeta,0)),3); sm('F',r2(L.reduce((a,c)=>a+c.total,0)),3); sm('I',L.reduce((a,c)=>a+(c.unidades||0),0),1);
-  if(esEnt) sm('J',L.reduce((a,c)=>a+(c.venteya?c.venteya.uds:0),0),1); sm(cDir,r2(L.reduce((a,c)=>a+(c.director||0),0)),3);
+  if(esEnt){ sm('J',L.reduce((a,c)=>a+(c.venteya?c.venteya.uds:0),0),1); sm('K',L.reduce((a,c)=>a+(c.transferencia?c.transferencia.uds:0),0),1); } sm(cDir,r2(L.reduce((a,c)=>a+(c.director||0),0)),3);
   const cols1='<col min="1" max="1" width="12" customWidth="1"/><col min="2" max="3" width="10" customWidth="1"/><col min="4" max="8" width="15" customWidth="1"/><col min="9" max="9" width="15" customWidth="1"/>';
-  const m=new Map(); L.forEach(c=>(c.lineas||[]).forEach(x=>{ const kk=x.cat+'|'+x.nombre+'|'+x.precio; const o=m.get(kk)||{cat:x.cat,nombre:x.nombre,precio:x.precio,ef:0,tj:0,vy:0}; o.ef+=x.ef; o.tj+=x.tj; o.vy+=x.vy||0; o.dir=(o.dir||0)+(x.dir||0); m.set(kk,o); }));
+  const m=new Map(); L.forEach(c=>(c.lineas||[]).forEach(x=>{ const kk=x.cat+'|'+x.nombre+'|'+x.precio; const o=m.get(kk)||{cat:x.cat,nombre:x.nombre,precio:x.precio,ef:0,tj:0,vy:0,tr:0}; o.ef+=x.ef; o.tj+=x.tj; o.vy+=x.vy||0; o.tr+=x.tr||0; o.dir=(o.dir||0)+(x.dir||0); m.set(kk,o); }));
   const cOrd=c=>{const i=DEF[k].cats.indexOf(c);return i<0?99:i;};
   const P=[...m.values()].sort((a,b)=>cOrd(a.cat)-cOrd(b.cat)||a.nombre.localeCompare(b.nombre,'es'));
   const r2s=[], T=(r,col,v,s,fo)=>{(r2s[r]=r2s[r]||[]).push({col,v,s:s||0,f:fo});};
   T(1,'A','Productos vendidos',4); T(2,'A',sub,7);
-  const pD=esEnt?['I','J']:['H','I'];
-  ['Sección','Producto','PVP','Uds efectivo','Uds tarjeta','Unidades cobradas','Importe cobrado'].concat(esEnt?['Uds Venteya (online)']:[]).concat(['Uds director','Importe director']).forEach((h,i)=>T(4,'ABCDEFGHIJ'[i],h,5));
-  P.forEach((x,i)=>{ const r=5+i; T(r,'A',x.cat,6); T(r,'B',x.nombre); T(r,'C',x.precio,2); T(r,'D',x.ef); T(r,'E',x.tj); T(r,'F',x.ef+x.tj,0,`D${r}+E${r}`); T(r,'G',r2(x.precio*(x.ef+x.tj)),2,`C${r}*F${r}`); if(esEnt) T(r,'H',x.vy); T(r,pD[0],x.dir||0); T(r,pD[1],r2(x.precio*(x.dir||0)),2,`C${r}*${pD[0]}${r}`); });
+  const pD=esEnt?['J','K']:['H','I'];
+  ['Sección','Producto','PVP','Uds efectivo','Uds tarjeta','Unidades cobradas','Importe cobrado'].concat(esEnt?['Uds Venteya (online)','Uds transferencia']:[]).concat(['Uds director','Importe director']).forEach((h,i)=>T(4,'ABCDEFGHIJK'[i],h,5));
+  P.forEach((x,i)=>{ const r=5+i; T(r,'A',x.cat,6); T(r,'B',x.nombre); T(r,'C',x.precio,2); T(r,'D',x.ef); T(r,'E',x.tj); T(r,'F',x.ef+x.tj,0,`D${r}+E${r}`); T(r,'G',r2(x.precio*(x.ef+x.tj)),2,`C${r}*F${r}`); if(esEnt){ T(r,'H',x.vy); T(r,'I',x.tr); } T(r,pD[0],x.dir||0); T(r,pD[1],r2(x.precio*(x.dir||0)),2,`C${r}*${pD[0]}${r}`); });
   const DSA=[].concat(...L.map(c=>c.descuentos||[])), DSd=DSA.filter(d=>d.cargo!=='dir'), DSr=DSA.filter(d=>d.cargo==='dir');
   const DT=DSd.reduce((b,d)=>b+d.importe,0), DR=DSr.reduce((b,d)=>b+d.importe,0);
   if(DT){ const r=5+P.length; T(r,'A','Descuentos',6); T(r,'B','Descuentos aplicados ('+DSd.length+')'); T(r,'G',-r2(DT),2); P.push(null); }
@@ -1066,7 +1090,7 @@ function bloqueMes(){
   const k=D.pagina, L=cierresMes(k,UI.mes), tot=r2(L.reduce((a,c)=>a+c.total,0)), ef=r2(L.reduce((a,c)=>a+c.efectivo,0)), tj=r2(L.reduce((a,c)=>a+c.tarjeta,0)), dias=new Set(L.map(c=>new Date(c.fecha).toDateString())).size, share=puedeCompartir();
   return `<h3>Cierres del mes</h3>
   <div class="card semana"><div class="sem-nav"><button class="mini" data-mes="-1" aria-label="Mes anterior">‹</button><b>${nomMes(UI.mes)}</b><button class="mini" data-mes="1" ${UI.mes>=0?'disabled':''} aria-label="Mes siguiente">›</button></div>
-  <p class="small">${L.length?`${L.length} ${L.length===1?'cierre':'cierres'} en ${dias} ${dias===1?'día':'días'} · <b>${eur(tot)}</b> (efectivo ${eur(ef)} · tarjeta ${eur(tj)})${L.some(c=>c.director)?` · director ${eur(r2(L.reduce((a,c)=>a+(c.director||0),0)))} aparte`:''}${k==='ent'&&L.some(c=>c.venteya&&c.venteya.uds)?` · ${L.reduce((a,c)=>a+(c.venteya?c.venteya.uds:0),0)} entradas Venteya`:''}`:'No hay cierres guardados este mes.'} Los cierres se guardan en este móvil; además, el día 1 llega por correo el resumen del mes anterior.</p>
+  <p class="small">${L.length?`${L.length} ${L.length===1?'cierre':'cierres'} en ${dias} ${dias===1?'día':'días'} · <b>${eur(tot)}</b> (efectivo ${eur(ef)} · tarjeta ${eur(tj)})${L.some(c=>c.director)?` · director ${eur(r2(L.reduce((a,c)=>a+(c.director||0),0)))} aparte`:''}${k==='ent'&&L.some(c=>c.venteya&&c.venteya.uds)?` · ${L.reduce((a,c)=>a+(c.venteya?c.venteya.uds:0),0)} entradas Venteya`:''}${k==='ent'&&L.some(c=>c.transferencia)?` · ${L.reduce((a,c)=>a+(c.transferencia?c.transferencia.uds:0),0)} por transferencia`:''}`:'No hay cierres guardados este mes.'} Los cierres se guardan en este móvil; además, el día 1 llega por correo el resumen del mes anterior.</p>
   <div class="exp"${share?'':' style="grid-template-columns:1fr"'}><button class="btn" data-act="mesX" ${L.length?'':'disabled'}><span class="ext xl">XLSX</span>Excel del mes</button>${share?`<button class="btn" data-act="mesShare" ${L.length?'':'disabled'}>Enviar…</button>`:''}</div></div>`;
 }
 async function compartirX(x,titulo){
@@ -1131,23 +1155,63 @@ setInterval(()=>['tie','bar'].forEach(k=>{ const I=inv(k), pend=I.movs.some(m=>!
   if(pend||(dentro&&Date.now()-(I.sync||0)>5*60e3)) sincronizarInv(false,k); }),60000);
 setTimeout(()=>{ const I=inv(); if(I.inicial||I.movs.length) sincronizarInv(); sincronizarInv(false,'bar'); },1500);   // al abrir la app
 
+/* ================= fecha de venta (ventas de otro día) =================
+   Si alguien apunta más tarde ventas de otro día (por ejemplo, las que dejaron en un papel), elige aquí la fecha y la hora.
+   Solo con el turno de Entradas vacío, para no mezclar días. Todo lo que se apunte lleva esa fecha y, al cerrar la caja,
+   el cierre va a ese día (en el registro, en el Excel del mes y en los informes). Al cerrar se vuelve a hoy. */
+const DIAS_ATRAS=31;
+function turnoEntVacio(){ const s=D.sec.ent, ocup=m=>Object.values(s.counts[m]||{}).some(v=>v>0);
+  return !['ef','tj','vy','tr','dir'].some(ocup)&&!(s.visitas||[]).length&&!(s.descuentos||[]).length&&!Object.keys(D.carro.ent||{}).length&&!Object.keys(D.carro.tie||{}).length&&!(s.ventas||[]).some(v=>!v.anulada); }
+const fechaLarga=ms=>new Date(ms).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+function htmlFechaVenta(){
+  const fv=D.sec.ent.fechaVenta;
+  if(!fv) return `<button class="fvlink" data-act="fvCambiar">📅 ¿Apuntas ventas de otro día? Cambiar la fecha de venta</button>`;
+  const h=new Date(fv).getHours(), z=n=>String(n).padStart(2,'0'), mesPasado=new Date(fv).getMonth()!==new Date().getMonth()||new Date(fv).getFullYear()!==new Date().getFullYear();
+  return `<div class="fvbox" role="status"><b>Estás apuntando ventas del ${fechaLarga(fv)}</b> (${z(h)}:00–${z((h+1)%24)}:00).<br>Todo lo que apuntes ahora irá a ese día. Cuando termines, cierra la caja en la pestaña <b>Caja</b> y la app vuelve a hoy.`+
+    (mesPasado?`<br><b>Ese mes ya está cerrado:</b> el Excel de contabilidad se envió el día 1. Avisa para volver a generarlo.`:'')+
+    `<div class="opts" style="margin-top:10px"><button data-act="fvCambiar">Cambiar fecha u hora</button><button data-act="fvHoy">Volver a hoy</button></div></div>`;
+}
+async function elegirFechaVenta(){
+  if(!turnoEntVacio()&&!D.sec.ent.fechaVenta) return toast('Primero cierra la caja del turno abierto: así no se mezclan las ventas de hoy con las de otro día.');
+  const hoy=new Date(), z=n=>String(n).padStart(2,'0'), iso=d=>`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`;
+  const min=new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate()-DIAS_ATRAS), ayer=new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate()-1);
+  const act=D.sec.ent.fechaVenta?new Date(D.sec.ent.fechaVenta):null, d0=act||ayer, h0=act?act.getHours():16;
+  const ok=await pregunta({titulo:'Fecha de venta',ok:'Apuntar en esa fecha',html:`<div class="fvform"><p class="small" style="margin:0 0 12px">Para apuntar ventas de otro día (por ejemplo, las que dejaron anotadas en un papel). Hasta ${DIAS_ATRAS} días atrás.</p>
+    <div class="field"><label class="lbl" for="fvDia">Día de la venta</label><input type="date" id="fvDia" min="${iso(min)}" max="${iso(hoy)}" value="${iso(d0)}"></div>
+    <div class="field"><label class="lbl" for="fvHora">Hora aproximada</label><select id="fvHora">${Array.from({length:24},(_,i)=>`<option value="${i}"${i===h0?' selected':''}>${z(i)}:00–${z((i+1)%24)}:00</option>`).join('')}</select></div></div>`});
+  if(!ok) return;
+  const v=(document.getElementById('fvDia')||{}).value||'', h=parseInt((document.getElementById('fvHora')||{}).value,10);
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v); if(!m||isNaN(h)) return toast('Elige el día y la hora');
+  const f=new Date(+m[1],+m[2]-1,+m[3],h,0,0,0);
+  if(f<min) return toast(`Solo se pueden apuntar ventas de hasta ${DIAS_ATRAS} días atrás`);
+  if(f.toDateString()===hoy.toDateString()&&!act){ return toast('Es hoy: apunta las ventas normalmente'); }
+  if(f>hoy&&f.toDateString()!==hoy.toDateString()) return toast('No se pueden apuntar ventas de días que aún no han llegado');
+  if(!turnoEntVacio()){ // ya hay ventas en el turno atrasado: se cambia la fecha de todo lo apuntado
+    const s=D.sec.ent, dt=f.getTime()-s.fechaVenta; (s.visitas||[]).forEach(x=>x.hora+=dt); (s.ventas||[]).forEach(x=>x.hora+=dt); (s.descuentos||[]).forEach(x=>{ x.hora+=dt; x.h=h; });
+    const tot={uds:0,ef:0,tj:0}; Object.values(s.horas||{}).forEach(o=>Object.keys(o).forEach(k=>tot[k]=r2((tot[k]||0)+o[k]))); s.horas=Object.values(s.horas||{}).length?{[h]:tot}:{}; }
+  D.sec.ent.fechaVenta=f.getTime(); D.sec.ent.inicio=f.getTime(); D.metodo='ef'; UI.catal='ent';
+  save(); render(); toast('Apuntando ventas del '+f.toLocaleDateString('es-ES'));
+}
+function volverAHoy(){ if(!turnoEntVacio()) return toast('Hay ventas apuntadas con esa fecha: cierra la caja para guardarlas en su día.');
+  D.sec.ent.fechaVenta=null; D.sec.ent.inicio=Date.now(); save(); render(); toast('Vuelves a apuntar ventas de hoy'); }
+
 /* ================= vistas ================= */
 function grupos(ps,sk){ const co=sk?(c=>{const i=DEF[sk].cats.indexOf(c);return i<0?99:i;}):catOrd; const g=[]; ps.forEach(p=>{const k=p.cat||'Otros'; let x=g.find(y=>y.k===k); if(!x){x={k,ps:[]};g.push(x);} x.ps.push(p);}); return g.sort((a,b)=>co(a.k)-co(b.k)); }
 function render(){
-  if(UI.home) UI.soloVy=false; if(UI.soloVy){ D.metodo='vy'; UI.view='Vender'; } else if(D.metodo==='vy'&&D.pagina!=='ent') D.metodo='ef';
+  if(UI.home) UI.soloVy=false; if(UI.soloVy){ D.metodo='vy'; UI.view='Vender'; } else if(PRE(D.metodo)&&D.pagina!=='ent') D.metodo='ef';
   document.body.classList.toggle('s-tie',!UI.home&&D.pagina==='tie'); document.body.classList.toggle('s-bar',!UI.home&&D.pagina==='bar'); document.body.classList.toggle('s-vy',!UI.home&&!!UI.soloVy);
   document.getElementById('home').hidden=!UI.home; document.getElementById('appSec').hidden=UI.home;
   if(UI.home){ renderHome(); renderTicket(); return; }
   const t=totales(), esEnt=D.pagina==='ent', esBar=D.pagina==='bar';
   document.getElementById('secName').textContent=UI.soloVy?'Entradas Venteya':NOMSEC[D.pagina];
   pintarTotales(t);
-  if(!esEnt&&D.metodo==='vy') D.metodo='ef';
-  if(esEnt&&D.metodo!=='vy') D.metodo='ef'; if(D.pagina==='tie') D.metodo='ef'; if(!esBar&&D.metodo==='dir') D.metodo='ef';
+  if(!esEnt&&PRE(D.metodo)) D.metodo='ef';
+  if(esEnt&&!PRE(D.metodo)) D.metodo='ef'; if(D.pagina==='tie') D.metodo='ef'; if(!esBar&&D.metodo==='dir') D.metodo='ef';
   // Entradas: «Venta en taquilla» (carrito, se cobra al final) o «Venteya»; Bar: efectivo / tarjeta / director; Tienda: sin selector (se elige al cobrar)
   const SG=document.getElementById('seg'), bEf=SG.querySelector('[data-m="ef"]');
   bEf.textContent=esEnt?'Venta en taquilla':'Efectivo';
-  SG.querySelector('[data-m="tj"]').hidden=esEnt; SG.querySelector('[data-m="vy"]').hidden=!esEnt; SG.querySelector('[data-m="dir"]').hidden=!esBar;
-  SG.classList.toggle('tres',esBar);
+  SG.querySelector('[data-m="tj"]').hidden=esEnt; SG.querySelector('[data-m="vy"]').hidden=!esEnt; SG.querySelector('[data-m="tr"]').hidden=!esEnt; SG.querySelector('[data-m="dir"]').hidden=!esBar;
+  SG.classList.toggle('tres',esBar||esEnt);
   const vend=UI.view==='Vender';
   SG.hidden=!vend||!!UI.soloVy||D.pagina==='tie';
   document.querySelectorAll('#seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===D.metodo));
@@ -1171,20 +1235,22 @@ function render(){
 }
 function renderVender(){
   const el=document.getElementById('vVender'), m=D.metodo, k=verSec(), S=D.sec[k], cr=enCarro(); el.className='m-'+(cr?'ef':m);
-  const tabs=D.pagina==='ent'&&m!=='vy'?`<div class="pages catal" role="group" aria-label="Qué añadir al carrito"><button data-act="verCat" data-cat="ent" aria-pressed="${k==='ent'}">Entradas</button><button data-act="verCat" data-cat="tie" aria-pressed="${k==='tie'}">Productos de la tienda</button></div>`:'';
-  if(!S.productos.length){ el.innerHTML=tabs+'<div class="empty">Aún no hay tarifas.<br>Añádelas en la pestaña <b>Tarifas</b>.</div>'; return; }
+  const tabs=D.pagina==='ent'&&!PRE(m)&&!D.sec.ent.fechaVenta?`<div class="pages catal" role="group" aria-label="Qué añadir al carrito"><button data-act="verCat" data-cat="ent" aria-pressed="${k==='ent'}">Entradas</button><button data-act="verCat" data-cat="tie" aria-pressed="${k==='tie'}">Productos de la tienda</button></div>`:'';
+  const fvh=D.pagina==='ent'?htmlFechaVenta():'';
+  if(!S.productos.length){ el.innerHTML=fvh+tabs+'<div class="empty">Aún no hay tarifas.<br>Añádelas en la pestaña <b>Tarifas</b>.</div>'; return; }
   const gs=grupos(S.productos,k).filter(g=>UI.filtro==='Todo'||g.k===UI.filtro);
-  const hint=m==='vy'?`<p class="vybox"><b>Pregunta al llegar si compraron la entrada en la web (Venteya).</b> Si es así, toca aquí su tipo de entrada, una vez por persona. Cuentan como visitantes y van en el cierre de Entradas, pero no se cobran ni entran en el dinero de la caja.</p>`
+  const hint=m==='tr'?`<p class="trbox"><b>Grupos que ya pagaron por transferencia.</b> Toca su tipo de entrada, una vez por persona. Cuentan como visitantes y van en el cierre de Entradas, pero no se cobran ni entran en el dinero de la caja.</p>`
+    :m==='vy'?`<p class="vybox"><b>Pregunta al llegar si compraron la entrada en la web (Venteya).</b> Si es así, toca aquí su tipo de entrada, una vez por persona. Cuentan como visitantes y van en el cierre de Entradas, pero no se cobran ni entran en el dinero de la caja.</p>`
     :cr?`<p class="hint">Toca ${D.pagina==='ent'?'una entrada por cada persona y, si se lleva algo de la tienda, añádelo en «Productos de la tienda»':'los artículos'} para ponerlos en el carrito. Al pulsar <b>Cobrar</b> eliges efectivo o tarjeta y, si hace falta, la parte a cargo del director. Hasta confirmar no se apunta nada.</p>`
     :`<p class="hint">Apuntando en <b>${m==='dir'?'la cuenta del director':NOMBRE[m].toLowerCase()}</b>. Toca cada consumición; abajo ves el pedido y el cambio. El botón − quita uno.</p>`;
-  el.innerHTML=tabs+hint+(k==='bar'?`<div id="avisoStock">${htmlAvisoStock()}</div>`:'')+
+  el.innerHTML=fvh+tabs+hint+(k==='bar'?`<div id="avisoStock">${htmlAvisoStock()}</div>`:'')+
     gs.map(g=>`<h3 class="cat">${esc(g.k)}</h3><div class="grid">`+g.ps.map(p=>{
-      const c=cr?(D.carro[k][p.id]||0):cnt(m,p.id), any=cr?c:m==='vy'?c:(c||cnt('ef',p.id)+cnt('tj',p.id)+cnt('dir',p.id));
+      const c=cr?(D.carro[k][p.id]||0):cnt(m,p.id), any=cr?c:PRE(m)?c:(c||cnt('ef',p.id)+cnt('tj',p.id)+cnt('dir',p.id));
       return `<div class="cell" data-cell="${p.id}"><button class="tile${c?' on':''}" data-add="${p.id}" aria-label="${cr?'Añadir al carrito':'Sumar'} ${esc(p.nombre)}">
         <span class="n">${esc(p.nombre)}</span><span class="p${p.precio?'':' free'}">${p.precio?eur(p.precio):'Gratuita'}</span>${k==='tie'||k==='bar'?htmlStock(p.id,k):''}
         ${c?`<span class="badge">${c}</span>`:''}</button>
         ${any?`<button class="minus" data-sub="${p.id}" aria-label="Quitar uno de ${esc(p.nombre)}">−</button>`:''}</div>`;
-    }).join('')+'</div>').join('')+(cr?htmlVentas(D.pagina):'')+(m==='vy'?'':panelDescuento());
+    }).join('')+'</div>').join('')+(cr?htmlVentas(D.pagina):'')+(PRE(m)?'':panelDescuento());
 }
 /* ================= tienda: cesta, ventas e inventario =================
    El stock se guarda por artículo (id del producto de Tarifas) en D.sec.tie.inv.stock.
@@ -1304,10 +1370,10 @@ async function sincronizarTarifas(k,manual){
 function aplicarCatalogo(k,C){
   const s=D.sec[k]; let n=0;
   const pendientes=new Set(D.tar[k].pend.map(c=>claveArt(c.nombre)));
-  const ocupado=p=>['ef','tj','vy','dir'].some(m=>(s.counts[m]||{})[p.id])||(D.carro[k]||{})[p.id];
+  const ocupado=p=>['ef','tj','vy','tr','dir'].some(m=>(s.counts[m]||{})[p.id])||(D.carro[k]||{})[p.id];
   C.forEach(c=>{ const nombre=String(c.nombre||'').trim(), kk=claveArt(nombre); if(!nombre||pendientes.has(kk)) return;
     const p=s.productos.find(x=>claveArt(x.nombre)===kk);
-    if(c.quitado){ if(p&&!ocupado(p)){ s.productos=s.productos.filter(x=>x!==p); ['ef','tj','vy'].forEach(m=>{ if(s.counts[m]) delete s.counts[m][p.id]; }); n++; } }
+    if(c.quitado){ if(p&&!ocupado(p)){ s.productos=s.productos.filter(x=>x!==p); ['ef','tj','vy','tr'].forEach(m=>{ if(s.counts[m]) delete s.counts[m][p.id]; }); n++; } }
     else if(!p){ if(typeof c.precio==='number'&&c.precio>=0){ s.productos.push({id:uid(),nombre:nombre.slice(0,120),precio:r2(c.precio),cat:String(c.cat||'Otros').slice(0,40)||'Otros'}); n++; } }
     else { let cambia=false; const cat=String(c.cat||'').trim().slice(0,40);
       if(cat&&cat!==p.cat){ p.cat=cat; cambia=true; }
@@ -1394,7 +1460,7 @@ async function confirmarCobro(){
     const pz=L=>({ef:sum(L,'ef'),tj:sum(L,'tj'),dir:sum(L,'dir')});
     if(LE.length){ const s=D.sec.ent; if(s.ventas.some(v=>v.id===id)) return;
       LE.forEach(l=>{ s.counts[l.m][l.pid]=(s.counts[l.m][l.pid]||0)+l.q; apuntarHora(s,l.precio,l.m,l.q); });
-      s.ventas.push({id,hora:Date.now(),metodo:R.udsVis?m:'dir',lineas:LE,tie:tid,total:r2(LE.reduce((a,l)=>a+l.precio*l.q,0)),partes:pz(LE)}); }
+      s.ventas.push({id,hora:horaDe(s),metodo:R.udsVis?m:'dir',lineas:LE,tie:tid,total:r2(LE.reduce((a,l)=>a+l.precio*l.q,0)),partes:pz(LE)}); }
     if(LT.length) registrarVenta(tid,R.udsVis?m:'dir',LT,LE.length?id:null);
     vaciarCarroSilencio(); UI.catal='ent'; UI.filtro='Todo';
     save(); render(); sincronizarInv();
@@ -1572,7 +1638,7 @@ function aplicarDescuento(){
   const F=UI.dsc, mot=(F.motivo||'').trim(); if(!mot) return toast(F.cargo==='dir'?'Escribe el concepto del cargo':'Escribe el motivo del descuento');
   const c=calcDescuento(); if(c.err) return toast(c.err);
   const mx=maxDescuento(F.metodo); if(c.importe>mx+0.001) return toast(`No puede pasar de ${eur(mx)} (lo cobrado en ${F.metodo==='ef'?'efectivo':'tarjeta'})`);
-  const s=sec(), d={id:uid(),hora:Date.now(),h:new Date().getHours(),motivo:mot.slice(0,80),tipo:F.tipo,valor:c.valor,base:c.base,importe:c.importe,metodo:F.metodo};
+  const s=sec(), d={id:uid(),hora:horaDe(s),h:new Date(horaDe(s)).getHours(),motivo:mot.slice(0,80),tipo:F.tipo,valor:c.valor,base:c.base,importe:c.importe,metodo:F.metodo};
   s.descuentos=s.descuentos||[]; s.descuentos.push(d);
   if(D.pagina==='bar'&&Object.keys(UI.ticket).length) UI.tkDesc=r2((UI.tkDesc||0)+d.importe);
   UI.dsc=null; save(); render(); const pag=D.pagina;
@@ -1595,29 +1661,30 @@ function tabla(l,total,ds){
   (ds||[]).forEach(d=>{ h+=`<div class="row dsc"><span class="grow">${ETQ_DSC(d)}: ${esc(d.motivo)}${d.tipo==='pct'?` (${nf(d.valor).replace(/,00$/,'')} % de ${eur(d.base)})`:''} · ${d.metodo==='ef'?'efectivo':'tarjeta'}</span><button class="x" data-deldsc="${d.id}" aria-label="Quitar descuento ${esc(d.motivo)}">${UI.borrarD===d.id?'¿Seguro? Sí, quitar':'Quitar'}</button><span class="s">−${eur(d.importe)}</span></div>`; });
   return h+`<div class="row tot"><span class="grow">Total cobrado en caja</span><span class="s">${eur(total)}</span></div></div>`;
 }
-const turnoViejo=s=>new Date(s.inicio).toDateString()!==new Date().toDateString();
+const turnoViejo=s=>!(s===D.sec.ent&&s.fechaVenta)&&new Date(s.inicio).toDateString()!==new Date().toDateString();
 function renderCaja(t){
   const el=document.getElementById('vCaja'), s=sec(), esEnt=D.pagina==='ent';
   const desde=new Date(s.inicio).toLocaleString('es-ES',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
-  let h=`<h2>Caja de${esEnt?' entradas':D.pagina==='bar'?'l bar':' la tienda'}</h2><p class="small" style="margin:-6px 0 12px">Abierta desde ${desde}</p>${turnoViejo(s)&&(t.uds||t.vy)?`<p class="aviso">Este turno sigue abierto desde <b>${desde}</b>. Si es de otro día, ciérralo para que no se mezclen las ventas.</p>`:''}
+  let h=`<h2>Caja de${esEnt?' entradas':D.pagina==='bar'?'l bar':' la tienda'}</h2><p class="small" style="margin:-6px 0 12px">Abierta desde ${desde}</p>${esEnt&&s.fechaVenta?`<p class="fvbox"><b>Ventas del ${new Date(s.fechaVenta).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}.</b> Al cerrar la caja, el cierre irá a ese día.</p>`:''}${turnoViejo(s)&&(t.uds||t.vy||t.tr)?`<p class="aviso">Este turno sigue abierto desde <b>${desde}</b>. Si es de otro día, ciérralo para que no se mezclen las ventas.</p>`:''}
     <div class="sum cuatro"><div><span class="lbl"><span class="dot ef"></span>Efectivo</span><b>${eur(t.tEf)}</b></div>
     <div><span class="lbl"><span class="dot tj"></span>Tarjeta</span><b>${eur(t.tTj)}</b></div>
     <div><span class="lbl"><span class="dot dir"></span>Director</span><b>${eur(t.tDir||0)}</b></div>
-    <div><span class="lbl"><span class="dot vi"></span>${esEnt?'Visitas':'Artículos'}</span><b>${t.uds+(esEnt?t.vy:0)}</b></div></div>
+    <div><span class="lbl"><span class="dot vi"></span>${esEnt?'Visitas':'Artículos'}</span><b>${t.uds+(esEnt?t.vy+t.tr:0)}</b></div></div>
     <p class="small" style="margin:-4px 0 12px">Lo del director no entra en la caja: se apunta en su propia cuenta.</p>`;
   h+= t.l.length ? tabla(t.l,t.total,s.descuentos) : '<div class="empty">Todavía no hay ventas en este turno.</div>';
   if(esEnt&&t.vy) h+=`<p class="vybox"><b>Entradas Venteya (pagadas online): ${t.vy}</b> · ${eur(t.tVy)}. Cuentan como visitantes, pero no están en el efectivo ni en la tarjeta de esta caja.</p>`;
+  if(esEnt&&t.tr) h+=`<p class="trbox"><b>Entradas pagadas por transferencia: ${t.tr}</b> · ${eur(t.tTr)}. Cuentan como visitantes, pero no están en el efectivo ni en la tarjeta de esta caja.</p>`;
   h+= bloqueFranjas(franjasDe(s,t),'Ventas por franja horaria',esEnt);
   h+=`<div class="stack"><div class="field"><label class="lbl" for="contado">Efectivo contado en caja (opcional)</label>
      <input id="contado" inputmode="decimal" placeholder="Debería haber ${eur(t.tEf)}" value="${esc(UI.contado)}"></div><div id="diffBox">${cuadre(t)}</div>`;
-  if(t.uds||t.vy) h+=`<div class="exp"><button class="btn" data-exp="pdf" data-k="actual"><span class="ext pdf">PDF</span>Descargar PDF</button><button class="btn" data-exp="xlsx" data-k="actual"><span class="ext xl">XLSX</span>Descargar Excel</button></div>`;
-  h+=`<button class="btn" data-act="confirmar" ${t.uds||t.vy?'':'disabled'}>Cerrar caja</button>`;
+  if(t.uds||t.vy||t.tr) h+=`<div class="exp"><button class="btn" data-exp="pdf" data-k="actual"><span class="ext pdf">PDF</span>Descargar PDF</button><button class="btn" data-exp="xlsx" data-k="actual"><span class="ext xl">XLSX</span>Descargar Excel</button></div>`;
+  h+=`<button class="btn" data-act="confirmar" ${t.uds||t.vy||t.tr?'':'disabled'}>Cerrar caja${esEnt&&s.fechaVenta?' del '+new Date(s.fechaVenta).toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit'}):''}</button>`;
   h+='</div>'+bloqueMes()+(D.pagina==='bar'?bloqueSemana():'')+'<h3>Cierres anteriores</h3>';
   if(!s.cierres.length) h+='<p class="small">Aquí aparecerá cada caja que cierres, con su PDF y su Excel.</p>';
   else h+='<div class="card">'+s.cierres.slice(0,60).map((x,i)=>{
       const f=new Date(x.fecha).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
       const dd=x.contado!=null?x.contado-x.efectivo:null;
-      return `<div class="hrow"><span class="grow">${f} · <span class="s">${eur(x.total)}</span><br><span class="small">Efec. ${eur(x.efectivo)} · Tarj. ${eur(x.tarjeta)}${x.director?` · Dir. ${eur(x.director)}`:''} · ${x.unidades} ${esEnt?'visit.':'uds'}${dd!=null&&Math.abs(dd)>=0.005?` · ${dd>0?'sobraron':'faltaron'} ${eur(Math.abs(dd))}`:''}</span></span>
+      return `<div class="hrow"><span class="grow">${f} · <span class="s">${eur(x.total)}</span><br><span class="small">Efec. ${eur(x.efectivo)} · Tarj. ${eur(x.tarjeta)}${x.director?` · Dir. ${eur(x.director)}`:''} · ${x.unidades+(x.venteya?x.venteya.uds:0)+(x.transferencia?x.transferencia.uds:0)} ${esEnt?'visit.':'uds'}${x.transferencia?` (${x.transferencia.uds} transf.)`:''}${x.atrasado?` · <b>apuntado el ${new Date(x.registrado).toLocaleDateString('es-ES')}</b>`:''}${dd!=null&&Math.abs(dd)>=0.005?` · ${dd>0?'sobraron':'faltaron'} ${eur(Math.abs(dd))}`:''}</span></span>
         <button class="mini" data-exp="pdf" data-k="${i}" aria-label="PDF del cierre del ${f}">PDF</button><button class="mini" data-exp="xlsx" data-k="${i}" aria-label="Excel del cierre del ${f}">XLSX</button></div>`}).join('')+'</div>';
   el.innerHTML=h;
 }
@@ -1641,13 +1708,13 @@ function pregunta({titulo,html='',ok='Aceptar',cancelar='Cancelar',clase=''}){
 async function pedirCierre(){
   const t=totales(), s=sec(), pag=D.pagina;
   if((pag==='tie'||pag==='ent')&&carroInfo().n){ UI.view='Vender'; render(); return toast('Hay artículos en el carrito: cobra la venta o vacía el carrito antes de cerrar.'); }
-  if(!(t.uds||t.vy)) return;
+  if(!(t.uds||t.vy||t.tr)) return;
   const fila=(a,b)=>`<div><dt>${a}</dt><dd>${b}</dd></div>`, gr=(s.visitas||[]).length;
-  const perE=pag==='ent'?(s.visitas||[]).reduce((a,v)=>a+(+v.personas||0),0):0, faltan=pag==='ent'?(t.uds+t.vy)-perE:0;
+  const perE=pag==='ent'?(s.visitas||[]).reduce((a,v)=>a+(+v.personas||0),0):0, faltan=pag==='ent'?(t.uds+t.vy+t.tr)-perE:0;
   const html=(UI.gestor?`<p class="small">Gestiona: <b>${GESTORES[UI.gestor].cod}</b>${UI.gestor==='fes'?' · si la visita la ha hecho el Ayuntamiento, cancela y pulsa «Cambiar» en el inicio.':''}</p>`:'')
     +(faltan>0?`<p class="aviso">Faltan <b>${faltan}</b> ${faltan===1?'persona':'personas'} por apuntar en la encuesta de visitantes. Los grupos que no se apunten no salen en el informe para Turismo. Cancela y apúntalos en «Encuesta» antes de cerrar.</p>`:'')
     +(t.tEf&&String(UI.contado).trim()===''?'<p class="aviso">Aún no has escrito el efectivo contado. Puedes cerrar igualmente, pero es mejor contarlo antes.</p>':'')
-    +`<dl class="tot">${fila('Efectivo',eur(t.tEf))}${fila('Tarjeta',eur(t.tTj))}${t.tDir?fila('A cargo del director (aparte)',eur(t.tDir)):''}${(()=>{ if(!(t.desc&&t.desc.total)) return ''; const L=t.desc.lista, ds=L.filter(d=>d.cargo!=='dir'), sm=x=>x.reduce((a,d)=>a+d.importe,0); return ds.length?fila(`Incluye ${ds.length} ${ds.length===1?'descuento':'descuentos'}`,'−'+eur(sm(ds))):''; })()}</dl>${cuadre(t)}`
+    +`<dl class="tot">${fila('Efectivo',eur(t.tEf))}${fila('Tarjeta',eur(t.tTj))}${t.tDir?fila('A cargo del director (aparte)',eur(t.tDir)):''}${pag==='ent'&&t.vy?fila('Venteya (ya pagadas)',t.vy+' entradas'):''}${pag==='ent'&&t.tr?fila('Transferencia (ya pagadas)',t.tr+' entradas'):''}${pag==='ent'&&s.fechaVenta?fila('Fecha de venta',new Date(s.fechaVenta).toLocaleDateString('es-ES')):''}${(()=>{ if(!(t.desc&&t.desc.total)) return ''; const L=t.desc.lista, ds=L.filter(d=>d.cargo!=='dir'), sm=x=>x.reduce((a,d)=>a+d.importe,0); return ds.length?fila(`Incluye ${ds.length} ${ds.length===1?'descuento':'descuentos'}`,'−'+eur(sm(ds))):''; })()}</dl>${cuadre(t)}`
     +`<p class="small" style="margin-top:10px">${pag==='ent'&&gr?`La encuesta (${gr} grupos) va con el cierre. `:''}Se guarda en el historial y los contadores vuelven a cero.</p>`;
   if(!await pregunta({titulo:`¿Cerrar la caja con ${eur(t.total)}?`,html,ok:'Sí, cerrar caja',clase:'danger'})) return;
   if(D.pagina===pag&&!UI.home) cerrarCaja();
@@ -1702,9 +1769,9 @@ document.addEventListener('click',e=>{
   if(b.dataset.deldsc){ const id=b.dataset.deldsc; if(UI.borrarD!==id){ UI.borrarD=id; render(); clearTimeout(UI.borrarDT); UI.borrarDT=setTimeout(()=>{ if(UI.borrarD===id){ UI.borrarD=null; render(); } },5000); return; } UI.borrarD=null; return quitarDescuento(D.pagina,id); }
   if(b.dataset.del){ const id=b.dataset.del, s=sec(), p=s.productos.find(x=>x.id===id);
     if(UI.borrarP!==id){ UI.borrarP=id; render(); clearTimeout(UI.borrarPT); UI.borrarPT=setTimeout(()=>{ if(UI.borrarP===id){ UI.borrarP=null; render(); } },5000); return; }
-    if(p&&(cnt('ef',id)||cnt('tj',id)||cnt('vy',id))){ UI.borrarP=null; render(); return toast('No se puede quitar: tiene ventas en el turno abierto. Ciérralo antes.'); }
+    if(p&&(cnt('ef',id)||cnt('tj',id)||cnt('vy',id)||cnt('tr',id))){ UI.borrarP=null; render(); return toast('No se puede quitar: tiene ventas en el turno abierto. Ciérralo antes.'); }
     if(p&&cnt('dir',id)){ UI.borrarP=null; render(); return toast('No se puede quitar: tiene ventas en el turno abierto. Ciérralo antes.'); }
-    UI.borrarP=null; s.productos=s.productos.filter(x=>x.id!==id); delete s.counts.ef[id]; delete s.counts.tj[id]; if(s.counts.vy) delete s.counts.vy[id];
+    UI.borrarP=null; s.productos=s.productos.filter(x=>x.id!==id); delete s.counts.ef[id]; delete s.counts.tj[id]; if(s.counts.vy) delete s.counts.vy[id]; if(s.counts.tr) delete s.counts.tr[id];
     if(D.pagina==='bar'&&p){ movInv({tipo:'baja',pid:id,nombre:p.nombre,cat:p.cat||''},'bar'); delete inv('bar').stock[id]; }
     if(D.tar[D.pagina]&&p) cambioTarifa(D.pagina,{tipo:'baja',nombre:p.nombre});
     save(); render(); if(D.pagina==='bar') sincronizarInv(false,'bar'); else sincronizarTarifas(D.pagina); return toast('Quitado: '+(p?p.nombre:'')); }
@@ -1726,6 +1793,8 @@ document.addEventListener('click',e=>{
   if(a==='carroCobrar') confirmarCobro();
   if(a==='carroRepartir'){ UI.pago.repartir=!UI.pago.repartir; if(!UI.pago.repartir) UI.pago.dir={}; renderTicket(); }
   if(a==='carroTodoDir'){ carroInfo().L.forEach(x=>{ UI.pago.dir[ck(x.k,x.p.id)]=x.q; }); UI.pago.entrega=''; renderTicket(); }
+  if(a==='fvCambiar') return elegirFechaVenta();
+  if(a==='fvHoy') return volverAHoy();
   if(a==='verCat'){ UI.catal=b.dataset.cat==='tie'?'tie':'ent'; UI.filtro='Todo'; render(); }
   if(a==='invEditar'){ UI.invEd={d:{},motivo:'',nota:''}; render(); window.scrollTo(0,0); }
   if(a==='invCancelar'){ UI.invEd=null; render(); toast('Sin cambios en el inventario'); }
