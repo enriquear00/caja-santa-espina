@@ -500,7 +500,7 @@ const esEntC=()=>D.pagina==='ent';
 function cierreActual(){
   const t=totales(), s=sec();
   const c = UI.contado.trim()==='' ? null : num(UI.contado);
-  return {id:uid()+uid(),pagina:D.pagina,gestor:UI.gestor?GESTORES[UI.gestor].nom:'',fecha:Date.now(),inicio:s.inicio,total:t.total,efectivo:t.tEf,tarjeta:t.tTj,unidades:t.uds,venteya:esEntC()?{uds:t.vy,importe:t.tVy}:undefined,lineas:t.l,contado:(c==null||isNaN(c))?null:c,franjas:franjasDe(s,t),visitas:D.pagina==='ent'?(s.visitas||[]).slice():undefined,descuentos:(s.descuentos||[]).length?s.descuentos.slice():undefined,director:r2(t.tDir||0)||undefined,bruto:t.bruto,ventas:D.pagina==='ent'&&(s.ventas||[]).length?s.ventas.slice():undefined};
+  return {id:uid()+uid(),pagina:D.pagina,gestor:UI.gestor?GESTORES[UI.gestor].cod:'',fecha:Date.now(),inicio:s.inicio,total:t.total,efectivo:t.tEf,tarjeta:t.tTj,unidades:t.uds,venteya:esEntC()?{uds:t.vy,importe:t.tVy}:undefined,lineas:t.l,contado:(c==null||isNaN(c))?null:c,franjas:franjasDe(s,t),visitas:D.pagina==='ent'?(s.visitas||[]).slice():undefined,descuentos:(s.descuentos||[]).length?s.descuentos.slice():undefined,director:r2(t.tDir||0)||undefined,bruto:t.bruto,ventas:D.pagina==='ent'&&(s.ventas||[]).length?s.ventas.slice():undefined};
 }
 function cerrarCaja(){
   const c=cierreActual(), s=sec();
@@ -928,14 +928,14 @@ function renderCesta(el){
     <p class="small home-note">El total no incluye las entradas Venteya, que ya están pagadas online.</p></div>`;
   el.innerHTML=h;
 }
-const GESTORES={fes:{nom:'FES',secs:['ent','tie','bar'],ces:['ent','vy','tie','bar'],sub:'Entradas (con las de la web), Tienda y Bar'},ayto:{nom:'Ayuntamiento',secs:['ent','tie'],ces:['ent','vy','tie'],sub:'Entradas (con las de la web) y Tienda'}};
+const GESTORES={fes:{nom:'FES',cod:'FES',secs:['ent','tie','bar'],ces:['ent','vy','tie','bar'],sub:'Entradas (con las de la web), Tienda y Bar'},ayto:{nom:'Ayuntamiento',cod:'AYTO',secs:['ent','tie'],ces:['ent','vy','tie'],sub:'Entradas (con las de la web) y Tienda'}};
 UI.gestor=null;
 function renderGestor(el){
   el.innerHTML=`<div class="home-in pad">
     <div class="brand"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M5 0h2v4h4v2H7v6H5V6H1V4h4z" fill="currentColor"/></svg>Monasterio La Santa Espina</div>
     <h1>¿Quién gestiona hoy?</h1>
-    <div class="home-btns">${Object.entries(GESTORES).map(([k,g])=>`<button class="hb hb-${k==='fes'?'ent':'tie'}" data-gestor="${k}"><span class="hb-t"><b>${g.nom}</b><span>${g.sub}</span></span><span class="hb-go" aria-hidden="true">›</span></button>`).join('')}</div>
-    <p class="small home-note">Cada cierre de caja queda apuntado con quién lo gestiona.</p></div>`;
+    <div class="home-btns">${Object.entries(GESTORES).map(([k,g])=>`<button class="hb hb-${k==='fes'?'ent':'tie'}" data-gestor="${k}"><span class="hb-t"><b>${g.nom}${g.cod!==g.nom?' ('+g.cod+')':''}</b><span>${g.sub}</span></span><span class="hb-go" aria-hidden="true">›</span></button>`).join('')}</div>
+    <p class="small home-note">Cada cierre de caja queda apuntado con quién lo gestiona. Si la visita la hace el Ayuntamiento, elige <b>Ayuntamiento</b>: en los informes saldrá como <b>AYTO</b>.</p></div>`;
 }
 function renderHome(){
   const el=document.getElementById('home');
@@ -1643,7 +1643,10 @@ async function pedirCierre(){
   if((pag==='tie'||pag==='ent')&&carroInfo().n){ UI.view='Vender'; render(); return toast('Hay artículos en el carrito: cobra la venta o vacía el carrito antes de cerrar.'); }
   if(!(t.uds||t.vy)) return;
   const fila=(a,b)=>`<div><dt>${a}</dt><dd>${b}</dd></div>`, gr=(s.visitas||[]).length;
-  const html=(t.tEf&&String(UI.contado).trim()===''?'<p class="aviso">Aún no has escrito el efectivo contado. Puedes cerrar igualmente, pero es mejor contarlo antes.</p>':'')
+  const perE=pag==='ent'?(s.visitas||[]).reduce((a,v)=>a+(+v.personas||0),0):0, faltan=pag==='ent'?(t.uds+t.vy)-perE:0;
+  const html=(UI.gestor?`<p class="small">Gestiona: <b>${GESTORES[UI.gestor].cod}</b>${UI.gestor==='fes'?' · si la visita la ha hecho el Ayuntamiento, cancela y pulsa «Cambiar» en el inicio.':''}</p>`:'')
+    +(faltan>0?`<p class="aviso">Faltan <b>${faltan}</b> ${faltan===1?'persona':'personas'} por apuntar en la encuesta de visitantes. Los grupos que no se apunten no salen en el informe para Turismo. Cancela y apúntalos en «Encuesta» antes de cerrar.</p>`:'')
+    +(t.tEf&&String(UI.contado).trim()===''?'<p class="aviso">Aún no has escrito el efectivo contado. Puedes cerrar igualmente, pero es mejor contarlo antes.</p>':'')
     +`<dl class="tot">${fila('Efectivo',eur(t.tEf))}${fila('Tarjeta',eur(t.tTj))}${t.tDir?fila('A cargo del director (aparte)',eur(t.tDir)):''}${(()=>{ if(!(t.desc&&t.desc.total)) return ''; const L=t.desc.lista, ds=L.filter(d=>d.cargo!=='dir'), sm=x=>x.reduce((a,d)=>a+d.importe,0); return ds.length?fila(`Incluye ${ds.length} ${ds.length===1?'descuento':'descuentos'}`,'−'+eur(sm(ds))):''; })()}</dl>${cuadre(t)}`
     +`<p class="small" style="margin-top:10px">${pag==='ent'&&gr?`La encuesta (${gr} grupos) va con el cierre. `:''}Se guarda en el historial y los contadores vuelven a cero.</p>`;
   if(!await pregunta({titulo:`¿Cerrar la caja con ${eur(t.total)}?`,html,ok:'Sí, cerrar caja',clase:'danger'})) return;
